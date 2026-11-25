@@ -80,7 +80,7 @@ async function init(){
   }
 
   const books=[];
-  function addBook(i,cover,id){
+  function addBook(i,cover,id,start){
     const spine=cover.col.clone().multiplyScalar(.62);
     const mats=[
       pageH,
@@ -94,7 +94,7 @@ async function init(){
     g.position.set(1.55+i*-.5,-1.12,.9+i*-.2);
     g.rotation.y=.32;
     g.add(mesh); scene.add(g);
-    const b={mesh,y:-3,v:0,z:0,vz:0,i,id};
+    const b={mesh,y:-3,v:0,z:0,vz:0,i,id,start};
     mesh.position.y=-3; mesh.userData.book=b;
     books.push(b);
   }
@@ -113,19 +113,23 @@ async function init(){
     return hit?hit.object.userData.book:null;
   }
   hero.addEventListener('click',e=>{
-    if(e.target.closest('a,button')) return;
+    if(e.target.closest('a,button,.banner')) return;
     const b=pick(e.clientX,e.clientY); if(!b) return;
     if(typeof window.openBook==='function') window.openBook(b.id);
     else location.href='index.html?book='+encodeURIComponent(b.id);
   });
   hero.addEventListener('pointermove',e=>{
-    if(e.target.closest('a,button')) return;
+    if(e.target.closest('a,button,.banner')) return;
     hero.style.cursor=pick(e.clientX,e.clientY)?'pointer':'';
   },{passive:true});
 
   const v3=new THREE.Vector3();
   function project(b){
     v3.set(0,.1,0); b.mesh.localToWorld(v3); v3.project(camera);
+    return {x:(v3.x+1)/2*hero.clientWidth,y:(1-v3.y)/2*hero.clientHeight};
+  }
+  function projectSlot(i){   // مكان الكتاب رقم i حتى لو غلافه لسا ما وصل
+    v3.set(1.55+i*-.5,-1.12+.1,.9+i*-.2); v3.project(camera);
     return {x:(v3.x+1)/2*hero.clientWidth,y:(1-v3.y)/2*hero.clientHeight};
   }
   const K=70,C=12.5;
@@ -141,13 +145,13 @@ async function init(){
     let px=ptr.x,py=ptr.y,active=ptr.in;
     if(!reduce&&(coarse||now-ptr.last>4000)&&books.length>4){
       const u=(Math.sin(t*.45)+1)/2;
-      const pa=project(books[Math.min(books.length-3,29)]), pb=project(books[1]);
+      const pa=projectSlot(Math.min(N-3,29)), pb=projectSlot(1);
       px=pa.x+(pb.x-pa.x)*u; py=pa.y+(pb.y-pa.y)*u; active=true;
     }
     for(const b of books){
       const p=project(b);
       const inf=active&&!reduce?Math.exp(-(((p.x-px)**2)+((p.y-py)*.55)**2)/(s*s)):0;
-      const started=reduce||t>.25+(books.length-b.i)*.035;
+      const started=reduce||t>b.start;
       const target=started?.78*inf:-3, tz=.35*.78*inf, h=dt/4;
       for(let k=0;k<4;k++){
         b.v+=((target-b.y)*K-b.v*C)*h; b.y+=b.v*h;
@@ -163,12 +167,18 @@ async function init(){
   try{ list=(await (await fetch('/api/books')).json()).books||[]; }catch(e){}
   list=list.filter(b=>b.cover&&b.status==='متوفر'&&b.cover.includes('lh3.googleusercontent.com'))
     .sort((a,b)=>(+b.ratings||0)-(+a.ratings||0)).slice(0,N+6);
+  if(!list.length){canvas.remove();return}
   const order=[]; for(let i=0;i<list.length;i++) order.push(list[i%2?list.length-1-(i>>1):(i>>1)]);
-  const loaded=(await Promise.all(order.map(b=>loadCover(b.cover).then(c=>c&&{c,b})))).filter(Boolean).slice(0,N);
-  if(!loaded.length){canvas.remove();return}
-  loaded.forEach((x,i)=>addBook(i,x.c,x.b.id));
+  // كل كتاب بيطلع أول ما يوصل غلافه (ما بنستنى الكل)، والغلاف اللي ما بيوصل بياخد مكانه كتاب احتياطي
+  const slots=order.slice(0,N), spare=order.slice(N);
   t0=performance.now(); last=t0;
   requestAnimationFrame(frame);
+  const fill=(i,b)=>{ if(!b) return; loadCover(b.cover).then(c=>{
+    if(!c) return fill(i,spare.shift());
+    const now=(performance.now()-t0)/1000;
+    addBook(i,c,b.id,Math.max(now+.05,.25+(N-i)*.035));
+  }); };
+  slots.forEach((b,i)=>fill(i,b));
 }
 
 function stars(sc,reduce){
