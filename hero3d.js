@@ -14,9 +14,9 @@ async function init(){
   stars(hero.querySelector('canvas.stars'),reduce);
 
   let renderer;
-  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); }
+  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!coarse,alpha:true,powerPreference:'high-performance'}); }
   catch(e){ canvas.remove(); return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));   // على التلفون 1.5 كفاية وبيخفف الرسم للنص
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.05;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -37,7 +37,7 @@ async function init(){
     const portrait=w<h;
     camera.fov=portrait?40:19.5;
     camera.position.set(portrait?3.2:3.6, portrait?1.5:2.15, portrait?8.6:7.4);
-    camera.lookAt(portrait?new THREE.Vector3(-1.6,1.05,-.6):new THREE.Vector3(-1.4,.6,-.6));
+    camera.lookAt(portrait?new THREE.Vector3(-1.6,.8,-.6):new THREE.Vector3(-1.4,.6,-.6));
     camera.updateProjectionMatrix();
   }
   resize(); addEventListener('resize',resize);
@@ -74,8 +74,8 @@ async function init(){
         t.needsUpdate=true; res({t,col});
       };
       im.onerror=()=>res(null);
-      setTimeout(()=>res(null),7000);   // غلاف بطيء ما بيأخّر الصف كله
-      im.src=url+'=w420';
+      setTimeout(()=>res(null),5000);   // غلاف بطيء ما بيأخّر الصف كله
+      im.src=url+(coarse?'=w300':'=w420');
     });
   }
 
@@ -84,10 +84,10 @@ async function init(){
     const spine=cover.col.clone().multiplyScalar(.62);
     const mats=[
       pageH,
-      new THREE.MeshPhysicalMaterial({color:spine,roughness:.55,clearcoat:.3}),
+      new THREE.MeshStandardMaterial({color:spine,roughness:.5}),
       pageV,pageV,
-      new THREE.MeshPhysicalMaterial({map:cover.t,roughness:.42,clearcoat:.55,clearcoatRoughness:.35}),
-      new THREE.MeshPhysicalMaterial({color:spine,roughness:.6})
+      coarse?new THREE.MeshStandardMaterial({map:cover.t,roughness:.38}):new THREE.MeshPhysicalMaterial({map:cover.t,roughness:.42,clearcoat:.55,clearcoatRoughness:.35}),
+      new THREE.MeshStandardMaterial({color:spine,roughness:.6})
     ];
     const mesh=new THREE.Mesh(geo,mats);
     const g=new THREE.Group();
@@ -152,7 +152,8 @@ async function init(){
       const p=project(b);
       const inf=active&&!reduce?Math.exp(-(((p.x-px)**2)+((p.y-py)*.55)**2)/(s*s)):0;
       const started=reduce||t>b.start;
-      const target=started?.78*inf:-3, tz=.35*.78*inf, h=dt/4;
+      const lift=coarse?.55:.78;   // على التلفون الموجة أوطى عشان ما تغطي الأزرار
+      const target=started?lift*inf:-3, tz=.35*lift*inf, h=dt/4;
       for(let k=0;k<4;k++){
         b.v+=((target-b.y)*K-b.v*C)*h; b.y+=b.v*h;
         b.vz+=((tz-b.z)*K-b.vz*C)*h; b.z+=b.vz*h;
@@ -176,23 +177,20 @@ async function init(){
   const fill=(i,b)=>{ if(!b) return; loadCover(b.cover).then(c=>{
     if(!c) return fill(i,spare.shift());
     const now=(performance.now()-t0)/1000;
-    addBook(i,c,b.id,Math.max(now+.05,.25+(N-i)*.035));
+    addBook(i,c,b.id,Math.max(now+.02,.1+(N-i)*.025));
   }); };
   slots.forEach((b,i)=>fill(i,b));
 }
 
 function stars(sc,reduce){
+  // النجوم بتنرسم مرة وحدة بس، والوميض بالـ CSS (أخف بكثير من إعادة الرسم كل فريم)
   if(!sc) return;
-  const sx=sc.getContext('2d'); let list=[];
-  function size(){
-    const d=Math.min(devicePixelRatio,2); sc.width=sc.clientWidth*d; sc.height=sc.clientHeight*d;
-    list=Array.from({length:Math.round(sc.width*sc.height/9000)},()=>({x:Math.random()*sc.width,y:Math.random()*sc.height*.8,r:Math.random()*1.1*d+.2,a:Math.random()*.6+.15,p:Math.random()*6.28}));
+  const sx=sc.getContext('2d');
+  function draw(){
+    const d=Math.min(devicePixelRatio,1.5); sc.width=sc.clientWidth*d; sc.height=sc.clientHeight*d;
+    const n=Math.round(sc.width*sc.height/9000/d);
+    sx.fillStyle='#fff';
+    for(let i=0;i<n;i++){sx.globalAlpha=Math.random()*.6+.15;sx.beginPath();sx.arc(Math.random()*sc.width,Math.random()*sc.height*.8,(Math.random()*1.1+.2)*d,0,6.283);sx.fill()}
   }
-  function draw(t){
-    sx.clearRect(0,0,sc.width,sc.height);
-    for(const s of list){sx.globalAlpha=reduce?s.a:s.a*(.65+.35*Math.sin(t*.0011+s.p));sx.fillStyle='#fff';sx.beginPath();sx.arc(s.x,s.y,s.r,0,6.283);sx.fill()}
-    if(reduce) return;
-    if(scrollY<innerHeight) requestAnimationFrame(draw); else setTimeout(()=>requestAnimationFrame(draw),500);
-  }
-  size(); addEventListener('resize',size); requestAnimationFrame(draw);
+  draw(); let w=innerWidth; addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;draw()}});
 }

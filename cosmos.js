@@ -15,7 +15,7 @@
   const COL=['29,30,78','29,30,78','75,63,114','6,182,212','245,158,11'];
   let W=0,H=0,d=1,stars=[];
   function size(){
-    d=Math.min(devicePixelRatio,2); W=innerWidth; H=innerHeight;
+    d=1; W=innerWidth; H=innerHeight;   // نقاط خفيفة، دقة 1 كافية وأسرع بكثير
     c.width=W*d; c.height=H*d;
     const n=Math.round(W*H/16000)+18;
     stars=Array.from({length:n},()=>{
@@ -34,19 +34,19 @@
   function draw(t){
     requestAnimationFrame(draw);
     if(document.hidden) return;
-    if(!dirty&&(reduce||t-last<80)) return;   // وميض هادي ~12 فريم بالثانية، والسكرول بيرسم فوراً
+    if(!dirty) return;   // بنرسم بس لما تتحرك الصفحة (ما في وميض متواصل)
     last=t; dirty=false;
     x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,W,H);
     const sy=scrollY, span=H*3;
     for(const s of stars){
       let y=(s.y-sy*s.z)%span; if(y<0) y+=span;
       if(y>H+8) continue;
-      x.fillStyle=`rgba(${s.c},${reduce?s.a:s.a*(.65+.35*Math.sin(t*.0013+s.p))})`;
+      x.fillStyle=`rgba(${s.c},${s.a})`;
       if(s.big) sparkle(s.x,y,s.r);
       else{x.beginPath();x.arc(s.x,y,s.r,0,6.283);x.fill()}
     }
   }
-  size(); addEventListener('resize',()=>{size();dirty=true});
+  size(); let lw=innerWidth; addEventListener('resize',()=>{ if(innerWidth!==lw||Math.abs(innerHeight-H)>150){lw=innerWidth;size()} dirty=true; });
   addEventListener('scroll',()=>{dirty=true;place()},{passive:true});
   requestAnimationFrame(draw);
 

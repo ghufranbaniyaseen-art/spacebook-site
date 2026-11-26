@@ -6,7 +6,7 @@
   let queued=false;
   const check=()=>{
     queued=false;
-    const lim=innerHeight*.94;
+    const lim=innerHeight*1.02;   // بيبلش يطلع قبل ما يوصل بشوي
     for(const el of pending){
       const r=el.getBoundingClientRect();
       if(r.top<lim&&r.bottom>0){el.classList.add('in');pending.delete(el)}
@@ -17,7 +17,7 @@
     // اللي ظاهر أصلاً على الشاشة ما بنخبّيه
     if(el.getBoundingClientRect().top<innerHeight) return;
     el.classList.add('rv');
-    if(el.classList.contains('tool-ico')) el.style.transitionDelay=(([...el.parentNode.children].indexOf(el))*60)+'ms';
+    if(el.classList.contains('tool-ico')) el.style.transitionDelay=(([...el.parentNode.children].indexOf(el))*35)+'ms';
     pending.add(el);
   });
   addEventListener('scroll',ask,{passive:true});
