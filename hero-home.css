@@ -38,10 +38,12 @@
 .hero3d .copy{position:absolute;left:0;right:0;top:calc(var(--hh,64px) + 34%);z-index:3;text-align:center;padding:0 20px}
 .hero3d .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hero3d .banner{
-  height:118px;margin:0 auto;max-width:720px;border-radius:0;overflow:visible;
+  height:auto;margin:0 auto;max-width:720px;border-radius:0;overflow:visible;
   background:none;box-shadow:none;border:0;color:#fff;
 }
 .hero3d .banner::after,.hero3d .banner-art{display:none}
+/* الرسائل بارتفاع ثابت، والنقاط تحتها بمكانها الطبيعي (ما بتطلع لبرّا وتركب على الأزرار) */
+.hero3d .slides{height:118px}
 .hero3d .slide{padding:0;align-items:center;justify-content:flex-start;text-align:center}
 .hero3d .slide > *{max-width:100%}
 .hero3d .slide .lead{color:var(--yellow);font-size:.9rem;margin:0 0 4px}
@@ -107,7 +109,7 @@ footer.site{margin-top:20px;padding-top:150px;
   .hero3d .copy{top:calc(var(--hh,64px) + 7% + 21vw)}
   .hero-planet{width:62vw;left:auto;right:-22vw;top:calc(var(--hh,64px) - 2%);opacity:.75}
   header.site.scrolled .nav{max-width:calc(100% - 16px);padding:5px 12px;transform:translateY(8px)}
-  .hero3d .banner{height:142px}
+  .hero3d .slides{height:150px}
   .hero3d .slide{justify-content:center}
   .hero3d .slide h2{font-size:1.2rem}
   .hero3d .slide p{font-size:.88rem}

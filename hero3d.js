@@ -37,7 +37,7 @@ async function init(){
     const portrait=w<h;
     camera.fov=portrait?40:19.5;
     camera.position.set(portrait?3.2:3.6, portrait?1.5:2.15, portrait?8.6:7.4);
-    camera.lookAt(portrait?new THREE.Vector3(-1.6,.3,-.6):new THREE.Vector3(-1.4,.6,-.6));
+    camera.lookAt(portrait?new THREE.Vector3(-1.6,1.05,-.6):new THREE.Vector3(-1.4,.6,-.6));
     camera.updateProjectionMatrix();
   }
   resize(); addEventListener('resize',resize);
