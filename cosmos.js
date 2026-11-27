@@ -30,12 +30,10 @@
     x.quadraticCurveTo(px,py,px+r,py); x.quadraticCurveTo(px,py,px,py+r);
     x.quadraticCurveTo(px,py,px-r,py); x.quadraticCurveTo(px,py,px,py-r); x.fill();
   }
-  let last=0,dirty=true;
-  function draw(t){
-    requestAnimationFrame(draw);
-    if(document.hidden) return;
-    if(!dirty) return;   // بنرسم بس لما تتحرك الصفحة (ما في وميض متواصل)
-    last=t; dirty=false;
+  let queued=false;
+  const ask=()=>{ if(!queued){queued=true;requestAnimationFrame(draw)} };   // بنرسم بس لما تتحرك الصفحة
+  function draw(){
+    queued=false;
     x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,W,H);
     const sy=scrollY, span=H*3;
     for(const s of stars){
@@ -46,9 +44,9 @@
       else{x.beginPath();x.arc(s.x,y,s.r,0,6.283);x.fill()}
     }
   }
-  size(); let lw=innerWidth; addEventListener('resize',()=>{ if(innerWidth!==lw||Math.abs(innerHeight-H)>150){lw=innerWidth;size()} dirty=true; });
-  addEventListener('scroll',()=>{dirty=true;place()},{passive:true});
-  requestAnimationFrame(draw);
+  size(); let lw=innerWidth; addEventListener('resize',()=>{ if(innerWidth!==lw||Math.abs(innerHeight-H)>150){lw=innerWidth;size()} ask(); });
+  addEventListener('scroll',()=>{ask();place()},{passive:true});
+  ask();
 
   /* ---------- الكواكب (بتتعلق بأقسام الصفحة وبتتحرك أبطأ من السكرول) ---------- */
   const NS='http://www.w3.org/2000/svg';

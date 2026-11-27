@@ -14,7 +14,7 @@ async function init(){
   stars(hero.querySelector('canvas.stars'),reduce);
 
   let renderer;
-  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!coarse,alpha:true,powerPreference:'high-performance'}); }
+  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!coarse,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}); }
   catch(e){ canvas.remove(); return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));   // على التلفون 1.5 كفاية وبيخفف الرسم للنص
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -133,7 +133,7 @@ async function init(){
     return {x:(v3.x+1)/2*hero.clientWidth,y:(1-v3.y)/2*hero.clientHeight};
   }
   const K=70,C=12.5;
-  let t0=performance.now(), last=t0, visible=true;
+  let t0=performance.now(), last=t0, visible=true, drawn=-1;
   new IntersectionObserver(([e])=>visible=e.isIntersecting).observe(hero);
 
   function frame(now){
@@ -143,25 +143,29 @@ async function init(){
     const t=(now-t0)/1000;
     const s=Math.max(hero.clientWidth,hero.clientHeight)*.085;
     let px=ptr.x,py=ptr.y,active=ptr.in;
-    if(!reduce&&(coarse||now-ptr.last>4000)&&books.length>4){
+    const auto=!reduce&&!coarse&&t<10&&now-ptr.last>4000;
+    if(auto&&books.length>4){
       const u=(Math.sin(t*.45)+1)/2;
       const pa=projectSlot(Math.min(N-3,29)), pb=projectSlot(1);
       px=pa.x+(pb.x-pa.x)*u; py=pa.y+(pb.y-pa.y)*u; active=true;
     }
+    let moving=false;
     for(const b of books){
       const p=project(b);
       const inf=active&&!reduce?Math.exp(-(((p.x-px)**2)+((p.y-py)*.55)**2)/(s*s)):0;
       const started=reduce||t>b.start;
       const lift=coarse?.55:.78;   // على التلفون الموجة أوطى عشان ما تغطي الأزرار
-      const target=started?lift*inf:-3, tz=.35*lift*inf, h=dt/4;
+      // على التلفون الصف واقف ثابت مرفوع شوي بدل الموجة
+      const target=started?(coarse?-.32:0)+lift*inf:-3; const tz=.35*lift*inf, h=dt/4;
       for(let k=0;k<4;k++){
         b.v+=((target-b.y)*K-b.v*C)*h; b.y+=b.v*h;
         b.vz+=((tz-b.z)*K-b.vz*C)*h; b.z+=b.vz*h;
       }
       if(reduce&&started){b.y=target;b.v=0}
       b.mesh.position.y=b.y; b.mesh.position.z=b.z; b.mesh.rotation.x=-b.v*.012;
+      if(Math.abs(b.v)>.002||Math.abs(b.vz)>.002||Math.abs(target-b.y)>.002) moving=true;
     }
-    renderer.render(scene,camera);
+    if(moving||books.length!==drawn){drawn=books.length;renderer.render(scene,camera)}   // الكتب واقفة؟ ما في داعي نرسم
   }
 
   let list=[];
