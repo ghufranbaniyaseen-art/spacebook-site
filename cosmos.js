@@ -65,15 +65,23 @@
     <g><g transform="translate(-15 -10) scale(.26)"><path d="M3 22 60 31v52L3 73Z M117 22 60 31v52l57-10Z" fill="#06b6d4"/><path d="M9 14q26-7 51 10v50Q35 60 9 65Z M111 14q-26-7-51 10v50q25-14 51-9Z" fill="url(#obPg)"/></g>
     ${reduce?'':'<animateMotion dur="30s" repeatCount="indefinite"><mpath href="#obPath"/></animateMotion>'}</g></svg>`;
   // anchor: القسم اللي بيتعلق فيه الكوكب، dy: بعده عن أول القسم، side: يمين/يسار، k: سرعة البارالاكس
+  // f: نوع الطفو (حركة CSS خفيفة على كرت الشاشة، ما بتكلّف إشي)
   const ORBS=[
-    {html:ringed('obBody'),anchor:'#books',dy:-40,side:'right',off:-.32,w:200,k:.16},
-    {html:moon('obCyan'),anchor:'#books',dy:640,side:'left',off:-.35,w:70,k:.1},
-    {html:ringed('obLav'),anchor:'#books',dy:1500,side:'left',off:-.4,w:170,k:.2},
-    {html:moon('obLav'),anchor:'#books',dy:2400,side:'right',off:-.3,w:54,k:.12},
-    {html:ringed('obCyan'),anchor:'#tools',dy:-60,side:'right',off:-.34,w:150,k:.18},
+    {html:ringed('obBody'),anchor:'#books',dy:-40,side:'right',off:-.32,w:200,k:.16,f:'a'},
+    {html:moon('obCyan'),anchor:'#books',dy:640,side:'left',off:-.35,w:70,k:.1,f:'b'},
+    {html:moon('obCyan'),anchor:'#books',dy:980,side:'right',off:.08,w:26,k:.3,f:'c'},
+    {html:ringed('obLav'),anchor:'#books',dy:1500,side:'left',off:-.4,w:170,k:.2,f:'a'},
+    {html:ringed('obCyan'),anchor:'#books',dy:1950,side:'right',off:-.25,w:120,k:.24,f:'b'},
+    {html:moon('obLav'),anchor:'#books',dy:2400,side:'right',off:-.3,w:54,k:.12,f:'c'},
+    {html:moon('obCyan'),anchor:'#books',dy:2900,side:'left',off:.1,w:22,k:.32,f:'b'},
+    // الكوكب الأزرق الكبير عند «أدوات تساعدك» + قمرين صغار حواليه
+    {html:ringed('obCyan'),anchor:'#tools',dy:-120,side:'right',off:-.3,w:340,k:.18,f:'a',big:1},
+    {html:moon('obCyan'),anchor:'#tools',dy:-150,side:'right',off:.95,w:30,k:.34,f:'c'},
+    {html:moon('obLav'),anchor:'#tools',dy:380,side:'left',off:-.2,w:60,k:.12,f:'b'},
+    {html:ringed('obCyan'),anchor:'#tools',dy:820,side:'left',off:-.35,w:150,k:.2,f:'a'},
     {html:orbit,anchor:'footer.site',dy:-150,side:'left',off:-.12,w:300,k:.08},
   ];
-  const els=ORBS.map(o=>{const e=document.createElement('div'); e.className='orb'; e.innerHTML=o.html; box.appendChild(e); return e});
+  const els=ORBS.map(o=>{const e=document.createElement('div'); e.className='orb'+(o.f&&!reduce?' fl-'+o.f:''); e.innerHTML=o.html; box.appendChild(e); return e});
   document.body.prepend(box);
 
   let tops=[];
@@ -82,7 +90,7 @@
     const small=innerWidth<760;
     tops=ORBS.map((o,i)=>{
       const a=document.querySelector(o.anchor); if(!a) return null;
-      const w=small?o.w*.6:o.w;
+      const w=small?o.w*(o.big?.72:.6):o.w;
       const e=els[i]; e.style.width=w+'px';
       e.style.left=o.side==='left'?(w*o.off)+'px':'auto';
       e.style.right=o.side==='right'?(w*o.off)+'px':'auto';

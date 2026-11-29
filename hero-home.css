@@ -96,6 +96,13 @@ canvas.cosmos{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-e
 .orbs{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;z-index:-1;pointer-events:none}
 .orb{position:absolute;will-change:transform}
 .orb svg{display:block;width:100%;height:auto;overflow:visible}
+/* طفو بطيء للكواكب (transform بس، فبيشتغل على كرت الشاشة بدون ما يثقّل الصفحة) */
+.orb.fl-a svg{animation:flA 16s ease-in-out infinite alternate}
+.orb.fl-b svg{animation:flB 11s ease-in-out infinite alternate}
+.orb.fl-c svg{animation:flC 7s ease-in-out infinite alternate}
+@keyframes flA{from{transform:translate3d(0,-10px,0) rotate(-4deg)}to{transform:translate3d(-8px,12px,0) rotate(5deg)}}
+@keyframes flB{from{transform:translate3d(6px,8px,0)}to{transform:translate3d(-6px,-12px,0)}}
+@keyframes flC{from{transform:translate3d(0,0,0) scale(.92)}to{transform:translate3d(10px,-14px,0) scale(1.05)}}
 
 /* ---------- الفوتر: الصفحة بترجع تغمق بهدوء للفضاء بدل خط فاصل (ليل ← نهار ← ليل) ---------- */
 footer.site{margin-top:20px;padding-top:150px;
