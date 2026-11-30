@@ -29,16 +29,28 @@ async function init(){
   const rim=new THREE.DirectionalLight(0x9fc4ff,1.3); rim.position.set(6,3,-4); scene.add(rim);
   scene.add(new THREE.AmbientLight(0xffffff,.12));
 
-  const camera=new THREE.PerspectiveCamera(19.5,1,.1,100);
+  const camera=new THREE.PerspectiveCamera(26,1,.1,100);
+  const arc=new THREE.Group(); scene.add(arc);
+  const narrow=coarse||innerWidth<760;
+  const SIDE=narrow?5.6:5.4;                       // كم كتاب بيبيّن على كل جهة
+  const xAt=narrow?a=>.55*a-.03*a*a:a=>.62*a-.045*a*a;                      // بعد الكتاب عن النص (بيقرب أكثر كل ما نبعد)
+  const SPAN=2*xAt(SIDE)+.4;
   function resize(){
     const w=hero.clientWidth,h=hero.clientHeight;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
-    const portrait=w<h;
-    camera.fov=portrait?40:19.5;
-    camera.position.set(portrait?3.2:3.6, portrait?1.5:2.15, portrait?8.6:7.4);
-    camera.lookAt(portrait?new THREE.Vector3(-1.6,.8,-.6):new THREE.Vector3(-1.4,.6,-.6));
-    camera.updateProjectionMatrix();
+    // المساحة المتاحة: من تحت الأزرار لآخر البطل
+    const hr=hero.getBoundingClientRect(), copy=hero.querySelector('.cta')||hero.querySelector('.copy');
+    const top=copy?copy.getBoundingClientRect().bottom-hr.top+(w<760?14:40):h*.62;
+    // آخر البطل أو آخر الشاشة (الأقرب)، عشان الكتاب اللي بالنص ما ينقص من تحت على التلفون
+    const bottom=Math.min(h,innerHeight-(hr.top+scrollY)-6);
+    const avail=Math.max(bottom-top,120);
+    // كم بكسل لكل وحدة (الكتاب بالنص طوله 1.5 وحدة)، بحيث القوس يعبّي العرض والكتاب يوسع بالمساحة
+    const ppu=Math.min(w*(w<760?1.1:.66)/SPAN, avail*(w<760?.84:.94)/1.5);
+    const visH=h/ppu, D=visH/2/Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+    camera.position.set(0,0,D); camera.lookAt(0,0,0);
+    camera.near=.1; camera.far=D+20; camera.updateProjectionMatrix();
+    arc.position.set(0,(h/2-(top+avail*.5))/ppu,0);
   }
   resize(); addEventListener('resize',resize);
 
@@ -51,7 +63,7 @@ async function init(){
   const pageH=new THREE.MeshStandardMaterial({map:pageTex(true),roughness:.9});
   const pageV=new THREE.MeshStandardMaterial({map:pageTex(false),roughness:.9});
   const geo=new THREE.BoxGeometry(1,1.5,.2);
-  const N=coarse||innerWidth<760?22:32;
+  const N=narrow?22:22;
   const maxAniso=renderer.capabilities.getMaxAnisotropy();
 
   function loadCover(url){
@@ -91,10 +103,8 @@ async function init(){
     ];
     const mesh=new THREE.Mesh(geo,mats);
     const g=new THREE.Group();
-    g.position.set(1.55+i*-.5,-1.12,.9+i*-.2);
-    g.rotation.y=.32;
-    g.add(mesh); scene.add(g);
-    const b={mesh,y:-3,v:0,z:0,vz:0,i,id,start};
+    g.add(mesh); arc.add(g);
+    const b={mesh,g,y:-3,v:0,i,id,start};
     mesh.position.y=-3; mesh.userData.book=b;
     books.push(b);
   }
@@ -104,12 +114,13 @@ async function init(){
   document.addEventListener('pointerleave',()=>ptr.in=false);
   addEventListener('blur',()=>ptr.in=false);
 
+  let hov=null;
   const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
   function pick(cx,cy){
     const r=hero.getBoundingClientRect(); if(cy<r.top||cy>r.bottom) return null;
     ndc.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);
     ray.setFromCamera(ndc,camera);
-    const hit=ray.intersectObjects(books.map(b=>b.mesh),false)[0];
+    const hit=ray.intersectObjects(books.filter(b=>b.g.visible).map(b=>b.mesh),false)[0];
     return hit?hit.object.userData.book:null;
   }
   hero.addEventListener('click',e=>{
@@ -120,52 +131,44 @@ async function init(){
   });
   hero.addEventListener('pointermove',e=>{
     if(e.target.closest('a,button,.banner')) return;
-    hero.style.cursor=pick(e.clientX,e.clientY)?'pointer':'';
+    hov=pick(e.clientX,e.clientY); hero.style.cursor=hov?'pointer':'';
   },{passive:true});
 
-  const v3=new THREE.Vector3();
-  function project(b){
-    v3.set(0,.1,0); b.mesh.localToWorld(v3); v3.project(camera);
-    return {x:(v3.x+1)/2*hero.clientWidth,y:(1-v3.y)/2*hero.clientHeight};
-  }
-  function projectSlot(i){   // مكان الكتاب رقم i حتى لو غلافه لسا ما وصل
-    v3.set(1.55+i*-.5,-1.12+.1,.9+i*-.2); v3.project(camera);
-    return {x:(v3.x+1)/2*hero.clientWidth,y:(1-v3.y)/2*hero.clientHeight};
-  }
   const K=70,C=12.5;
   let t0=performance.now(), last=t0, visible=true, drawn=-1;
   new IntersectionObserver(([e])=>visible=e.isIntersecting).observe(hero);
+  // الدوران: كل 3.4 ثانية القوس بيلف كتاب واحد بنعومة (0.9 ثانية)، وبين اللفات الرسم بيوقف
+  let off=0, from=0, to=0, turnAt=-1;
+  const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+  hero.addEventListener('pointerleave',()=>hov=null);
 
   function frame(now){
     requestAnimationFrame(frame);
     if(!visible||document.hidden){last=now;return}
     const dt=Math.min((now-last)/1000,.05); last=now;
     const t=(now-t0)/1000;
-    const s=Math.max(hero.clientWidth,hero.clientHeight)*.085;
-    let px=ptr.x,py=ptr.y,active=ptr.in;
-    const ph=(t-2)%7, auto=!reduce&&t>2&&ph<3.2&&(coarse||now-ptr.last>4000);
-    if(auto&&books.length>4){
-      const u=ph/3.2;   // موجة وحدة بتمشي على الصف كل 7 ثواني، وبينها الكتب واقفة والرسم موقف
-      const pa=projectSlot(Math.min(N-3,29)), pb=projectSlot(1);
-      px=pa.x+(pb.x-pa.x)*u; py=pa.y+(pb.y-pa.y)*u; active=true;
-    }
     let moving=false;
-    for(const b of books){
-      const p=project(b);
-      const inf=active&&!reduce?Math.exp(-(((p.x-px)**2)+((p.y-py)*.55)**2)/(s*s)):0;
-      const started=reduce||t>b.start;
-      const lift=coarse?.4:.78;   // على التلفون الموجة أوطى عشان ما تغطي الأزرار
-      // على التلفون الصف واقف ثابت مرفوع شوي بدل الموجة
-      const target=started?(coarse?-.32:0)+lift*inf:-3; const tz=.35*lift*inf, h=dt/4;
-      for(let k=0;k<4;k++){
-        b.v+=((target-b.y)*K-b.v*C)*h; b.y+=b.v*h;
-        b.vz+=((tz-b.z)*K-b.vz*C)*h; b.z+=b.vz*h;
-      }
-      if(reduce&&started){b.y=target;b.v=0}
-      b.mesh.position.y=b.y; b.mesh.position.z=b.z; b.mesh.rotation.x=-b.v*.012;
-      if(Math.abs(b.v)>.002||Math.abs(b.vz)>.002||Math.abs(target-b.y)>.002) moving=true;
+    if(!reduce&&t>2.6){
+      if(turnAt<0||(t-turnAt>3.4&&!hov)){turnAt=t;from=off;to=Math.round(off)+1}
+      const u=Math.min((t-turnAt)/.9,1); off=from+(to-from)*ease(u); if(u<1) moving=true;
     }
-    if(moving||books.length!==drawn){drawn=books.length;renderer.render(scene,camera)}   // الكتب واقفة؟ ما في داعي نرسم
+    for(const b of books){
+      // قوس: الكتاب اللي بالنص أكبر ولقدّام، واللي حواليه بيصغروا وبيرجعوا لورا وبيلفوا شوي للنص
+      let r=((b.i-off)%N+N)%N; if(r>N/2) r-=N;
+      const a=Math.abs(r), sg=Math.sign(r), g=b.g;
+      g.visible=a<SIDE+.5;
+      const sc=Math.max(.12,1-(narrow?.1:.15)*a);   // على التلفون بيصغروا أبطأ عشان يعبّوا لآخر الشاشة
+      g.scale.setScalar(sc);
+      g.position.set(-sg*xAt(Math.min(a,SIDE+.5)),-.05*a*a*.2,-.4*a);
+      g.rotation.y=sg*Math.min(a,1.2)*.3;
+      const started=reduce||t>b.start;
+      const target=started?(b===hov?.16:0):-3, h=dt/4;
+      for(let k=0;k<4;k++){ b.v+=((target-b.y)*K-b.v*C)*h; b.y+=b.v*h; }
+      if(reduce&&started){b.y=target;b.v=0}
+      b.mesh.position.y=b.y; b.mesh.rotation.x=-b.v*.01;
+      if(Math.abs(b.v)>.002||Math.abs(target-b.y)>.002) moving=true;
+    }
+    if(moving||books.length!==drawn){drawn=books.length;renderer.render(scene,camera)}   // ما في حركة؟ ما بنرسم
   }
 
   let list=[];
@@ -176,7 +179,7 @@ async function init(){
   for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
   list=list.slice(0,N+6);
   if(!list.length){canvas.remove();return}
-  const order=[]; for(let i=0;i<list.length;i++) order.push(list[i%2?list.length-1-(i>>1):(i>>1)]);
+  const order=list;
   // كل كتاب بيطلع أول ما يوصل غلافه (ما بنستنى الكل)، والغلاف اللي ما بيوصل بياخد مكانه كتاب احتياطي
   const slots=order.slice(0,N), spare=order.slice(N);
   t0=performance.now(); last=t0;
@@ -184,7 +187,8 @@ async function init(){
   const fill=(i,b)=>{ if(!b) return; loadCover(b.cover).then(c=>{
     if(!c) return fill(i,spare.shift());
     const now=(performance.now()-t0)/1000;
-    addBook(i,c,b.id,Math.max(now+.02,.1+(N-i)*.025));
+    const d=Math.min(i,N-i);
+    addBook(i,c,b.id,Math.max(now+.02,.1+d*.07));
   }); };
   slots.forEach((b,i)=>fill(i,b));
 }
