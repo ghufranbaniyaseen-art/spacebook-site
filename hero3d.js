@@ -143,9 +143,9 @@ async function init(){
     const t=(now-t0)/1000;
     const s=Math.max(hero.clientWidth,hero.clientHeight)*.085;
     let px=ptr.x,py=ptr.y,active=ptr.in;
-    const auto=!reduce&&!coarse&&t<10&&now-ptr.last>4000;
+    const ph=(t-2)%7, auto=!reduce&&t>2&&ph<3.2&&(coarse||now-ptr.last>4000);
     if(auto&&books.length>4){
-      const u=(Math.sin(t*.45)+1)/2;
+      const u=ph/3.2;   // موجة وحدة بتمشي على الصف كل 7 ثواني، وبينها الكتب واقفة والرسم موقف
       const pa=projectSlot(Math.min(N-3,29)), pb=projectSlot(1);
       px=pa.x+(pb.x-pa.x)*u; py=pa.y+(pb.y-pa.y)*u; active=true;
     }
@@ -154,7 +154,7 @@ async function init(){
       const p=project(b);
       const inf=active&&!reduce?Math.exp(-(((p.x-px)**2)+((p.y-py)*.55)**2)/(s*s)):0;
       const started=reduce||t>b.start;
-      const lift=coarse?.55:.78;   // على التلفون الموجة أوطى عشان ما تغطي الأزرار
+      const lift=coarse?.4:.78;   // على التلفون الموجة أوطى عشان ما تغطي الأزرار
       // على التلفون الصف واقف ثابت مرفوع شوي بدل الموجة
       const target=started?(coarse?-.32:0)+lift*inf:-3; const tz=.35*lift*inf, h=dt/4;
       for(let k=0;k<4;k++){
@@ -171,7 +171,10 @@ async function init(){
   let list=[];
   try{ list=(await (await fetch('/api/books')).json()).books||[]; }catch(e){}
   list=list.filter(b=>b.cover&&b.status==='متوفر'&&b.cover.includes('lh3.googleusercontent.com'))
-    .sort((a,b)=>(+b.ratings||0)-(+a.ratings||0)).slice(0,N+6);
+    .sort((a,b)=>(+b.ratings||0)-(+a.ratings||0)).slice(0,90);
+  // كل مرة بتفتحي الموقع بيطلع خليط جديد من أحسن الكتب
+  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+  list=list.slice(0,N+6);
   if(!list.length){canvas.remove();return}
   const order=[]; for(let i=0;i<list.length;i++) order.push(list[i%2?list.length-1-(i>>1):(i>>1)]);
   // كل كتاب بيطلع أول ما يوصل غلافه (ما بنستنى الكل)، والغلاف اللي ما بيوصل بياخد مكانه كتاب احتياطي

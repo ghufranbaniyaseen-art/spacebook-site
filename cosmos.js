@@ -67,7 +67,7 @@
   // anchor: القسم اللي بيتعلق فيه الكوكب، dy: بعده عن أول القسم، side: يمين/يسار، k: سرعة البارالاكس
   // f: نوع الطفو (حركة CSS خفيفة على كرت الشاشة، ما بتكلّف إشي)
   const ORBS=[
-    {html:ringed('obBody'),anchor:'#books',dy:-40,side:'right',off:-.32,w:200,k:.16,f:'a'},
+    {html:ringed('obBody'),anchor:'#books',dy:-40,side:'right',sideM:'left',off:-.32,w:200,k:.16,f:'a'},
     {html:moon('obCyan'),anchor:'#books',dy:640,side:'left',off:-.35,w:70,k:.1,f:'b'},
     {html:moon('obCyan'),anchor:'#books',dy:980,side:'right',off:.08,w:26,k:.3,f:'c'},
     {html:ringed('obLav'),anchor:'#books',dy:1500,side:'left',off:-.4,w:170,k:.2,f:'a'},
@@ -90,10 +90,10 @@
     const small=innerWidth<760;
     tops=ORBS.map((o,i)=>{
       const a=document.querySelector(o.anchor); if(!a) return null;
-      const w=small?o.w*(o.big?.72:.6):o.w;
+      const w=small?o.w*(o.big?.72:.6):o.w, side=small&&o.sideM?o.sideM:o.side;
       const e=els[i]; e.style.width=w+'px';
-      e.style.left=o.side==='left'?(w*o.off)+'px':'auto';
-      e.style.right=o.side==='right'?(w*o.off)+'px':'auto';
+      e.style.left=side==='left'?(w*o.off)+'px':'auto';
+      e.style.right=side==='right'?(w*o.off)+'px':'auto';
       const top=a.getBoundingClientRect().top-bt+o.dy*(small?.8:1);
       e.style.top=top+'px';
       return top;
