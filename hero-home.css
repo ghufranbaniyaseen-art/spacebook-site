@@ -1,0 +1,135 @@
+/* ============================================================
+   الصفحة الرئيسية: بطل ثلاثي الأبعاد + رسائل البانر جوّاته + حركة ناعمة للأقسام
+   بنفس ألوان الموقع الأصلية (كحلي، سماوي، أصفر، خلفية فاتحة).
+   للرجوع: احذف رابط hero-home.css و hero3d.js و motion.js من index.html
+   ============================================================ */
+.sky{display:none}
+
+.hero3d{
+  position:relative;overflow:hidden;isolation:isolate;
+  /* البطل بيبلش من تحت الهيدر (الهيدر شفاف فوقه)، وآخره بيذوب بالصفحة بدل حافة */
+  margin-top:calc(-1 * var(--hh,64px));
+  height:100vh;height:100svh;min-height:660px;max-height:1040px;
+}
+.hero3d::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:
+    radial-gradient(55% 40% at 80% 14%,rgba(139,111,214,.42),transparent 70%),
+    radial-gradient(45% 36% at 16% 62%,rgba(69,183,228,.2),transparent 70%),
+    linear-gradient(180deg,var(--sky-top,#171a3d) 0%,#1e2253 48%,#272d66 64%,rgba(75,63,114,.72) 78%,rgba(165,150,214,.28) 90%,rgba(246,244,240,0) 100%)}
+.hero3d canvas.stars{position:absolute;inset:0;z-index:-1;width:100%;height:100%;
+  -webkit-mask-image:linear-gradient(#000 62%,transparent 92%);mask-image:linear-gradient(#000 62%,transparent 92%)}
+.hero3d canvas.books{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+.hero3d .fade{display:none}
+
+/* الكوكب (من البانر القديم) والكتاب اللي بيلف حواليه */
+.hero-planet{position:absolute;z-index:0;pointer-events:none;
+  width:min(22vw,300px);left:2%;top:calc(var(--hh,64px) + 4px);opacity:.9;
+  animation:planetIn 1.2s var(--ease) .1s both}
+@keyframes planetIn{from{opacity:0;translate:-40px 20px;scale:.94}}
+
+/* الكلمة الكبيرة */
+.hero3d .word{position:absolute;left:0;right:0;z-index:1;margin:0;text-align:center;direction:ltr;white-space:nowrap;user-select:none;
+  --fs:min(26vh,14.5vw);top:calc(var(--hh,64px) + 29% - var(--fs)*.78);
+  font:200 var(--fs)/1 var(--font-display);letter-spacing:-.055em;
+  background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.6));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero3d .word span{color:var(--yellow);-webkit-text-fill-color:var(--yellow)}
+
+/* النص: رسائل الشيت بتتبدل مكان البانر القديم */
+.hero3d .copy{position:absolute;left:0;right:0;top:calc(var(--hh,64px) + 34%);z-index:3;text-align:center;padding:0 20px}
+.hero3d .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hero3d .banner{
+  height:auto;margin:0 auto;max-width:720px;border-radius:0;overflow:visible;
+  background:none;box-shadow:none;border:0;color:#fff;
+}
+.hero3d .banner::after,.hero3d .banner-art{display:none}
+/* الرسائل بارتفاع ثابت، والنقاط تحتها بمكانها الطبيعي (ما بتطلع لبرّا وتركب على الأزرار) */
+.hero3d .slides{height:118px}
+.hero3d .slide{padding:0;align-items:center;justify-content:flex-start;text-align:center}
+.hero3d .slide > *{max-width:100%}
+.hero3d .slide .lead{color:var(--yellow);font-size:.9rem;margin:0 0 4px}
+.hero3d .slide h2{font:500 clamp(20px,2.1vw,30px)/1.35 var(--font-display);letter-spacing:-.01em;margin:0 0 6px;color:#fff}
+.hero3d .slide p{margin:0 auto;max-width:560px;color:#c9cde8;opacity:1;font-size:clamp(14px,1.05vw,16px);line-height:1.7}
+.hero3d .slide[data-go]:hover h2{color:var(--yellow)}
+/* النقاط: بنص السطر تحت الرسالة، والشريط الأصفر بيتعبّى جوّا النقطة نفسها من اليمين */
+.hero3d .dots{position:static;inset:auto;display:flex;align-items:center;justify-content:center;gap:6px;height:12px;margin:14px 0 0}
+.hero3d .dot{-webkit-appearance:none;appearance:none;padding:0;margin:0;border:0;flex:none;height:6px;min-height:0;line-height:0;font-size:0;overflow:hidden}
+.hero3d .dot.on::after{top:0;right:0;bottom:0;left:0;transform-origin:right}
+
+.hero3d .cta{display:flex;justify-content:center;gap:12px;margin-top:26px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 24px;border-radius:999px;
+  font:600 15px var(--font-display);cursor:pointer;
+  transition:transform var(--t,.28s) var(--ease,ease),background-color var(--t,.28s),box-shadow var(--t,.28s),border-color var(--t,.28s)}
+.pill-solid{background:var(--yellow);color:var(--navy);border:0}
+.pill-ghost{background:rgba(255,255,255,.06);color:#fff;border:1.5px solid rgba(6,182,212,.75)}
+@media(hover:hover){
+  .pill-solid:hover{transform:translateY(-2px);box-shadow:0 10px 28px -8px rgba(255,209,102,.6)}
+  .pill-ghost:hover{transform:translateY(-2px);background:rgba(6,182,212,.14);border-color:var(--cyan)}
+}
+.pill:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.hero3d .hint{margin:12px 0 0;font:400 12px var(--font-display);color:#8f95c0;opacity:0;transition:opacity 1s 2.4s}
+.hero3d.ready .hint{opacity:1}
+@media(hover:none){.hero3d .hint{display:none}}
+
+/* دخول البطل */
+.hero3d .word{animation:heroIn .9s var(--ease) .05s both}
+.hero3d .copy{animation:heroIn .8s var(--ease) .3s both}
+@keyframes heroIn{from{opacity:0;transform:translateY(18px)}}
+.hero3d canvas.stars{animation:twinkleAll 5s ease-in-out infinite alternate}
+@keyframes twinkleAll{to{opacity:.6}}
+
+/* البانر صار جوّا البطل، فالقسم الأول بدها مسافة أقل */
+.hero3d + main #books .section-title{margin-top:8px}
+
+/* ---------- الهيدر: شفاف فوق البطل، ولما تنزلي بيصير كبسولة عايمة مدوّرة ---------- */
+header.site,header.site.scrolled{background:transparent;border-bottom:0;box-shadow:none}
+header.site .nav{border-radius:0;
+  transition:background-color .55s var(--ease),box-shadow .55s var(--ease),border-radius .55s var(--ease),transform .55s var(--ease),max-width .55s var(--ease),padding .55s var(--ease)}
+header.site.scrolled .nav{
+  max-width:1080px;padding:6px 18px;border-radius:999px;transform:translateY(10px);
+  background:rgba(23,26,61,.74);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:0 18px 40px -20px rgba(11,16,32,.65),inset 0 0 0 1px rgba(255,255,255,.09)}
+
+/* ---------- الفضاء على طول الصفحة (cosmos.js) ---------- */
+body{position:relative}
+canvas.cosmos{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.orbs{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;z-index:-1;pointer-events:none}
+.orb{position:absolute;will-change:transform}
+.orb svg{display:block;width:100%;height:auto;overflow:visible}
+/* طفو بطيء للكواكب (transform بس، فبيشتغل على كرت الشاشة بدون ما يثقّل الصفحة) */
+.orb.fl-a svg{animation:flA 16s ease-in-out infinite alternate}
+.orb.fl-b svg{animation:flB 11s ease-in-out infinite alternate}
+.orb.fl-c svg{animation:flC 7s ease-in-out infinite alternate}
+@keyframes flA{from{transform:translate3d(0,-10px,0) rotate(-4deg)}to{transform:translate3d(-8px,12px,0) rotate(5deg)}}
+@keyframes flB{from{transform:translate3d(6px,8px,0)}to{transform:translate3d(-6px,-12px,0)}}
+@keyframes flC{from{transform:translate3d(0,0,0) scale(.92)}to{transform:translate3d(10px,-14px,0) scale(1.05)}}
+
+/* ---------- الفوتر: الصفحة بترجع تغمق بهدوء للفضاء بدل خط فاصل (ليل ← نهار ← ليل) ---------- */
+footer.site{margin-top:20px;padding-top:150px;
+  background:linear-gradient(180deg,rgba(246,244,240,0) 0,rgba(165,150,214,.3) 50px,rgba(75,63,114,.78) 115px,#1e2253 175px,var(--sky-top,#171a3d) 100%)}
+
+/* ---------- حركة ناعمة للأقسام (motion.js بيضيف .rv) ---------- */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+/* التلفون: بدون بلور ورا الهيدر (أغلى شي وقت السكرول على آيفون) */
+@media(hover:none){
+  header.site.scrolled .nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(23,26,61,.94)}
+}
+@media(max-width:760px){
+  .hero3d{min-height:700px}
+  .hero3d .word{--fs:15vw;top:calc(var(--hh,64px) + 7%)}
+  .hero3d .copy{top:calc(var(--hh,64px) + 7% + 21vw)}
+  .hero-planet{width:62vw;left:auto;right:-22vw;top:calc(var(--hh,64px) - 2%);opacity:.75}
+  header.site.scrolled .nav{max-width:calc(100% - 16px);padding:5px 12px;transform:translateY(8px)}
+  .hero3d .slides{height:150px}
+  .hero3d .slide{justify-content:center}
+  .hero3d .slide h2{font-size:1.2rem}
+  .hero3d .slide p{font-size:.88rem}
+  .hero3d .cta{flex-direction:column;align-items:center;gap:10px;margin-top:12px}
+  .hero3d .cta .pill{width:min(280px,100%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero3d .word,.hero3d .copy,.hero-planet,.hero3d canvas.stars{animation:none}
+  .rv{opacity:1;transform:none;transition:none}
+}
