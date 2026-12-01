@@ -14,9 +14,9 @@ async function init(){
   stars(hero.querySelector('canvas.stars'),reduce);
 
   let renderer;
-  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!coarse,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}); }
+  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}); }
   catch(e){ canvas.remove(); return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));   // على التلفون 1.5 كفاية وبيخفف الرسم للنص
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));   // دقة كاملة للأغلفة (الرسم بيوقف لما الكتب واقفة، فما بتثقّل)
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.05;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -41,18 +41,21 @@ async function init(){
     camera.aspect=w/h;
     // المساحة المتاحة: من تحت الأزرار لآخر البطل
     const hr=hero.getBoundingClientRect(), copy=hero.querySelector('.cta')||hero.querySelector('.copy');
-    const top=copy?copy.getBoundingClientRect().bottom-hr.top+(w<760?14:40):h*.62;
+    const top=copy?copy.getBoundingClientRect().bottom-hr.top+(w<760?14:44):h*.62;
     // آخر البطل أو آخر الشاشة (الأقرب)، عشان الكتاب اللي بالنص ما ينقص من تحت على التلفون
-    const bottom=Math.min(h,innerHeight-(hr.top+scrollY)-6);
+    const bottom=Math.min(h,Math.max(innerHeight,w<760?0:700)-(hr.top+scrollY)-6);
     const avail=Math.max(bottom-top,120);
     // كم بكسل لكل وحدة (الكتاب بالنص طوله 1.5 وحدة)، بحيث القوس يعبّي العرض والكتاب يوسع بالمساحة
-    const ppu=Math.min(w*(w<760?1.1:.66)/SPAN, avail*(w<760?.84:.94)/1.5);
+    const ppu=Math.min(w*(w<760?1.1:.66)/SPAN, avail*(w<760?.84:.94)/1.5, w<760?1e9:300/1.5);   // على الشاشات الكبيرة الكتاب اللي بالنص ما بيزيد عن 300 بكسل
     const visH=h/ppu, D=visH/2/Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
     camera.position.set(0,0,D); camera.lookAt(0,0,0);
     camera.near=.1; camera.far=D+20; camera.updateProjectionMatrix();
     arc.position.set(0,(h/2-(top+avail*.5))/ppu,0);
   }
   resize(); addEventListener('resize',resize);
+  // السكربت صار يبلش بدري، فبنعيد الحساب لما تخلص الخطوط والصفحة (مكان الأزرار ممكن يتغيّر)
+  addEventListener('load',resize); document.fonts&&document.fonts.ready.then(resize);
+  const cta=hero.querySelector('.cta'); if(cta&&window.ResizeObserver) new ResizeObserver(()=>resize()).observe(cta);
 
   function pageTex(horizontal){
     const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
@@ -87,7 +90,7 @@ async function init(){
       };
       im.onerror=()=>res(null);
       setTimeout(()=>res(null),5000);   // غلاف بطيء ما بيأخّر الصف كله
-      im.src=url+(coarse?'=w300':'=w420');
+      im.src=url+(coarse?'=w480':'=w640');   // أغلفة أوضح (الكتاب بياخد بس نص الصورة)
     });
   }
 

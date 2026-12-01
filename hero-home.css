@@ -77,6 +77,14 @@
 .hero3d canvas.stars{animation:twinkleAll 5s ease-in-out infinite alternate}
 @keyframes twinkleAll{to{opacity:.6}}
 
+/* الكمبيوتر واللابتوب: الكلمة والنص والأزرار فوق مرصوصين، وتحتهم مساحة ثابتة لقوس الكتب
+   (قبل كانت المسافات نسبة من الطول، فعلى شاشات اللابتوب القصيرة الكتب ما كان إلها مكان) */
+@media(min-width:761px){
+  .hero3d{min-height:700px;--fs:min(19vh,13vw)}
+  .hero3d .word{--fs:inherit;top:calc(var(--hh,64px) + 3vh)}
+  .hero3d .copy{top:calc(var(--hh,64px) + 3vh + var(--fs)*1.02)}
+  .hero3d .slides{height:100px}
+}
 /* البانر صار جوّا البطل، فالقسم الأول بدها مسافة أقل */
 .hero3d + main #books .section-title{margin-top:8px}
 
